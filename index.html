@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Trắc nghiệm GDQP-AN</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 20px auto; padding: 20px; background: #f4f4f4; }
+        .question-container { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .options label { display: block; cursor: pointer; padding: 10px; border: 1px solid #ddd; margin: 5px 0; border-radius: 4px; }
+        .options label:hover { background: #e9e9e9; }
+        .correct { background: #d4edda !important; border-color: #c3e6cb !important; }
+        .wrong { background: #f8d7da !important; border-color: #f5c6cb !important; }
+        #result { font-size: 1.5em; font-weight: bold; color: #007bff; margin-top: 20px; }
+        button { padding: 10px 20px; font-size: 1em; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Làm bài Trắc nghiệm (40 câu ngẫu nhiên)</h1>
+    
+    <div style="position: sticky; top: 0; background: #f4f4f4; padding: 10px 0; z-index: 100; border-bottom: 2px solid #ddd;">
+        <button onclick="submitQuiz()" style="background: #28a745;">Nộp bài</button>
+        <button onclick="restartQuiz()" style="background: #007bff;">Làm đề mới (Random)</button>
+        <div id="result-summary" style="display: inline-block; margin-left: 20px; font-weight: bold;"></div>
+    </div>
+
+    <div id="quiz-content"></div>
+    
+    <div style="margin-top: 20px; padding-bottom: 50px;">
+        <button onclick="submitQuiz()" style="background: #28a745;">Nộp bài</button>
+        <button onclick="restartQuiz()" style="background: #007bff;">Làm đề mới (Random)</button>
+    </div>
+
+    <script src="questions.js"></script>
+    <script>
+        let selectedQuestions = [];
+
+        // Hàm khởi tạo/làm mới bài thi
+        function restartQuiz() {
+            // 1. Xóa nội dung cũ
+            document.getElementById('quiz-content').innerHTML = "";
+            document.getElementById('result-summary').innerHTML = "";
+            
+            // 2. Lấy ngẫu nhiên 40 câu mới từ quizData
+            // Trộn mảng gốc và lấy 40 phần tử đầu tiên
+            selectedQuestions = [...quizData].sort(() => 0.5 - Math.random()).slice(0, 40);
+            
+            // 3. Hiển thị ra màn hình
+            renderQuiz();
+            
+            // 4. Cuộn lên đầu trang
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-content');
+            selectedQuestions.forEach((q, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'question-container';
+                qDiv.innerHTML = `
+                    <p><strong>Câu ${index + 1}: ${q.question.replace(/Câu \d+[:\.]?/, '')}</strong></p>
+                    <div class="options" id="q${index}">
+                        ${q.options.map((opt, i) => `
+                            <label><input type="radio" name="question${index}" value="${i}"> ${String.fromCharCode(65 + i)}. ${opt}</label>
+                        `).join('')}
+                    </div>
+                    <div class="feedback" id="feedback${index}" style="margin-top: 10px; font-weight: bold;"></div>
+                `;
+                container.appendChild(qDiv);
+            });
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            let answeredCount = 0;
+
+            selectedQuestions.forEach((q, index) => {
+                const selected = document.querySelector(`input[name="question${index}"]:checked`);
+                const feedback = document.getElementById(`feedback${index}`);
+                const optionsDiv = document.getElementById(`q${index}`).querySelectorAll('label');
+
+                // Reset màu trước khi chấm lại (nếu nhấn nộp 2 lần)
+                optionsDiv.forEach(l => l.classList.remove('correct', 'wrong'));
+
+                // Luôn hiện đáp án đúng (Màu xanh)
+                optionsDiv[q.answer].classList.add('correct');
+
+                if (selected) {
+                    answeredCount++;
+                    const answerIdx = parseInt(selected.value);
+                    if (answerIdx === q.answer) {
+                        score++;
+                        feedback.innerHTML = `<span style="color:green">✓ Chính xác!</span>`;
+                    } else {
+                        optionsDiv[answerIdx].classList.add('wrong');
+                        feedback.innerHTML = `<span style="color:red">✘ Sai. Đáp án đúng là ${String.fromCharCode(65 + q.answer)}</span>`;
+                    }
+                } else {
+                    feedback.innerHTML = `<span style="color:orange">⚠ Bạn chưa chọn đáp án cho câu này.</span>`;
+                }
+            });
+
+            const finalScore = (score / 40) * 10;
+            const resultText = `Kết quả: ${score}/40 câu đúng (Điểm: ${finalScore.toFixed(2)})`;
+            document.getElementById('result-summary').innerHTML = resultText;
+            alert(resultText);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Chạy lần đầu tiên khi mở trang
+        restartQuiz();
+    </script>
+</body>
+</html> 
